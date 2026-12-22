@@ -1,0 +1,113 @@
+GAMEPODU   /   CHRISTMAS VILLAGE MULTIPLAYER
+GoDaddy domain + GitHub project + Render Web Service
+
+You can keep your domain with GoDaddy. Use the GoDaddy account that
+owns gamepodu.com for step 4. Your other accounts can have different
+email addresses. You do not need to share a password with anyone.
+
+Players need a browser with WebGL and an internet connection. The game
+runs on the player's device. A hosted Node server connects players, even
+when your PC is off. Opening an HTML file locally cannot start the server.
+
+1   UPLOAD TO GITHUB
+    On Windows, right-click the ZIP and select Extract All.
+    Visit https://github.com/new and create a private repository named
+    gamepodu. Leave it empty. Choose "uploading an existing file" or
+    Add file > Upload files. Select all six extracted files together.
+
+    index.html                GamePodu homepage
+    christmas-village.html    3D game
+    server.cjs                web and multiplayer server
+    package.json              start command and dependency
+    package-lock.json         dependency versions
+    START-HERE.txt            these instructions
+
+    Click Commit changes. Make sure package.json is visible immediately
+    at the top level of the repository. Do not upload a ZIP or a folder
+    containing the six files.
+
+2   START THE ONLINE SERVER
+    Visit https://dashboard.render.com and select New > Web Service.
+    Connect GitHub and choose the gamepodu repository. Grant access only
+    to that repository if possible. Use the following settings.
+
+    Name              gamepodu or another available name
+    Language          Node
+    Region            Singapore for a first test from India
+    Root Directory    leave empty
+    Build Command     npm ci
+    Start Command     npm start
+    Instance          Free for testing, if available
+    Health check      /healthz  (optional)
+
+    Deploy. Wait for Live. Copy your real https://...onrender.com URL.
+    The browser pages and Socket.IO use the same host. No Netlify step,
+    separate socket domain or payment key is needed. Use one instance.
+
+3   TRY IT FIRST
+    Open the Render link on your PC and select Play now. Choose an
+    avatar and a nickname. Click Enter Village. Look for 1 online.
+    Select Invite > Copy invite. Open that link on a phone using mobile
+    data and join under another nickname. Check both players can see
+    each other and the count reaches 2. Closing a tab disconnects the
+    player, sometimes after a short timeout. Share the main link too.
+    The default room is VILLAGE and anyone with the URL can join.
+    A private GitHub repository does not make the game private.
+
+4   CONNECT WWW.GAMEPODU.COM
+    After testing, open the web service on Render. Under Settings >
+    Custom Domains add www.gamepodu.com and save. Render also handles
+    the root domain gamepodu.com and redirects it to www.
+
+    Sign in to https://dcc.godaddy.com/ with the account that owns
+    the domain. Select gamepodu.com > DNS > DNS Records. Save a copy
+    of existing values first. If your nameservers are outside GoDaddy,
+    change the records at your DNS provider instead.
+
+    Type    Name     Value
+    A       @        216.24.57.1
+    CNAME   www      the actual Render hostname from step 2
+
+    Example only — if the live link is https://gamepodu-abc.onrender.com
+    use gamepodu-abc.onrender.com as the CNAME value. Leave off https://
+    and any slash or path. Use the values in Render if they differ.
+    Edit existing parked @ and www records instead of adding duplicates.
+    Add a record only if missing. Keep the default TTL. Save changes.
+    Resolve any conflicting web forwarding or AAAA records for those
+    two names. Leave email, MX, TXT and unrelated subdomains alone.
+
+    Return to Render and click Verify for the custom domains. DNS can
+    take several hours. Wait for HTTPS to be ready before promoting.
+
+    Homepage    https://www.gamepodu.com/
+    Game        https://www.gamepodu.com/games/christmas-village/
+
+5   BEFORE A WIDER RELEASE
+    People can come and go at any time. Other current players are real
+    people. If no one else is present, invite a friend or explore alone.
+    This is a shared session, with no permanent save of avatar position.
+    Reloading starts a fresh visit. An empty room can reset its event clock.
+    Voice is optional. Use HTTPS and test with people you trust. Some
+    networks require a TURN relay for voice. No relay is configured.
+
+    Free Render hosting can sleep after 15 idle minutes. The first
+    visitor may wait about a minute. Local server data such as standings
+    and suggestions can disappear on sleep, restart or redeployment.
+    For regular traffic choose an always-on service and add persistent
+    storage for scores. If mounting a Render disk at /var/data set
+    VILLAGE_DATA_DIR to /var/data. Keep a single server instance.
+    Updating or restarting it temporarily disconnects players.
+
+    This is a small-group pilot. A public URL can be accessed by anyone.
+    No live cash checkout. Moderation and anti-cheat are incomplete.
+    Test with trusted people first. Before advertising to strangers,
+    add moderation, reporting, privacy controls and abuse prevention,
+    and load-test the service. Do not use these scores for cash prizes.
+
+    To add more games later, keep this domain and service. Add another
+    game route in server.cjs and a matching homepage link in index.html.
+
+    https://render.com/docs/web-services
+    https://render.com/docs/free
+    https://render.com/docs/custom-domains
+    https://render.com/docs/configure-other-dns
