@@ -711,8 +711,27 @@ io.on('connection', (s) => {
     if (clients.has(key)) {key = null;return s.disconnect(true);}
     clients.set(key, s);
     s.join(room);
+    s.emit('voice:ready');
     joinCalendar28(s, room, name);
     push(s);
+  });
+  // Voice backup for networks that block direct WebRTC. Never store or log
+  // audio. Use room-scoped targets, bounded rates and drop late packets.
+  let micSession='', frameTokens=10, lastFrame=Date.now();
+  s.on('voice:frame', (targets, session, frame) => {
+    if (!key || !micSession || session!==micSession || !Array.isArray(targets) ||
+        !targets.length || targets.length>128 || typeof frame!=='string' ||
+        frame.length!==856 || !/^[A-Za-z0-9+/]{854}==$/.test(frame)) return;
+    const now=Date.now();
+    frameTokens=Math.min(10,frameTokens+Math.max(0,now-lastFrame)*.03);
+    lastFrame=now;
+    if (frameTokens<1) return;
+    frameTokens--;
+    for (const target of new Set(targets)) {
+      if (typeof target!=='string' || target===id || !/^[A-F0-9]{10}$/.test(target)) continue;
+      const receiver=clients.get(room+':'+target);
+      if (receiver && receiver.conn.writeBuffer.length < 12) receiver.emit('voice:frame',id,session,frame);
+    }
   });
   s.on('village', (m) => {
     if (m?.to != null && (typeof m.to !== 'string' || !/^[A-F0-9]{10}$/.test(m.to))) return;
@@ -723,6 +742,12 @@ io.on('connection', (s) => {
       epoch = Date.now();
     }
     if (++rate > 75) return;
+    if (m.kind==='voice' && !m.to) return;
+    if (m.kind==='state' || m.kind==='hello') {
+      const token=m.payload?.voiceSession;
+      micSession=m.payload?.mic===true && typeof token==='string' &&
+        /^[A-F0-9]{10}$/.test(token) ? token : '';
+    } else if (m.kind==='leave') micSession='';
     const dst = m.to ? clients.get(room + ':' + m.to) : s.to(room);
     dst?.emit('village', { room, from: id, to: m.to, kind: m.kind, payload: m.payload });
   });

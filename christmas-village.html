@@ -2147,7 +2147,7 @@ section:has(#photoPanel29){width:min(94vw,580px)}
         </button>
       </div>
       <div class="row">
-        <button id="mic" class="game round" title="Unmute mic" data-icon="muted"></button
+        <button id="mic" class="game round" title="Unmute mic · Everyone in this room can hear you" aria-label="Room microphone" aria-pressed="false" data-icon="muted"></button
         ><button id="speaker" class="game round" title="Mute voice chat" data-icon="headphones"></button
         ><button class="round game" id="music" title="Mute music" data-icon="music"></button
         ><button class="round" id="sound" title="Mute sound effects" data-icon="volume"></button
@@ -10406,7 +10406,7 @@ function state() {
         ? { id: me.carId, down: !!me.down25, elapsed: performance.now() - me.liftStart }
         : null,
     slide: !!me.slide,
-    mic: !!micStream,
+    mic: !!micStream, voiceSession, canRelay:relayAvailable,
     home: me.home,
     ride: me.ride,
     seat: me.seat,
@@ -10625,9 +10625,15 @@ function receive(m, network = false) {
       if (frozen(a)) a.lastLockId = b.lockId;
     }
     a.last = performance.now();
+    const nextVoiceSession = b.mic ? b.voiceSession : '';
+    if (a.voiceSession !== nextVoiceSession) {
+      const p=peers.get(key);
+      if (p) { p.last=0; p.born=voiceNow(); }
+    }
     a.mic = !!b.mic;
-    if ((micStream || a.mic) && id < key && !peers.has(key)) connectPeer(key, true).catch(() => closePeer(key));
-    if (!a.mic && !micStream) closePeer(key);
+    a.voiceSession = nextVoiceSession;
+    a.canRelay = b.canRelay === true;
+    syncVoice(key);
     return;
   }
   if (!a) return;
@@ -10639,7 +10645,7 @@ function receive(m, network = false) {
   }
   if (m.kind === 'parking' && Array.isArray(b.list)) b.list.slice(0, fleet.length).forEach(applyParking);
   specialMessages(m, b, a);
-  if (m.kind === 'voice') signal(key, b).catch(() => closePeer(key));
+  if (m.kind === 'voice' && m.to === id) signal(key,b);
   if (m.kind === 'fire') celebrate(false);
   if (m.kind === 'gift' && !b.paid) confirmed(b);
   if (m.kind === 'endPose27' && a?.sign27) stop27(a);
@@ -10669,6 +10675,8 @@ function transport() {
   startRoom28();
   if (CONFIG.socketURL) {
     socket = io(CONFIG.socketURL, { timeout: 4500 });
+    socket.on('voice:ready',()=>{ relayAvailable=true; send('state',state()); });
+    socket.on('voice:frame',receiveVoiceFrame);
     socket.on('calendar28', joinRoom28);
     socket.on('idea28', (v) => addIdea28(v, false));
     socket.on('league:table', (v) => {
@@ -10688,6 +10696,8 @@ function transport() {
     });
     socket.on('disconnect', () => {
       online = false;
+      relayAvailable = false;
+      stopCapture();
       for (const k of [...friends.keys()]) departure(k);
       population();
       sharedLeague = false;
@@ -10711,161 +10721,399 @@ function networkStep(now) {
     for (let [key, a] of friends) if (now - a.last > 22000) departure(key);
   }
 }
-// WebRTC voice. One offerer per pair, transceiver allows either mic to join later.
-function meter(a, stream) {
-  if (!audio) return;
-  let node = audio.createMediaStreamSource(stream),
-    an = audio.createAnalyser();
-  an.fftSize = 256;
+// Room voice. Try one WebRTC connection per pair. When the network permits
+// game traffic but no media, route just that pair through the game socket.
+let relayAvailable = false, voiceSession = '', voiceCapture, voiceWorklet, voicePending = 0;
+const voiceNow = () => performance.now();
+function voiceMeter(a, node) {
+  const an = audio.createAnalyser();
+  an.fftSize = 512;
   node.connect(an);
-  a.level = { node, an, buf: new Uint8Array(256) };
+  a.level = {node, an, buf: new Uint8Array(an.fftSize)};
+}
+function clearVoiceLevel(a) {
+  if (!a) return;
+  a.level?.node.disconnect();
+  a.level?.an.disconnect();
+  a.level = null;
+  a.talking = false;
 }
 function closePeer(key) {
   const p = peers.get(key);
   if (!p) return;
   peers.delete(key);
-  p.pc.close();
-  p.gain?.disconnect();
+  if (p.pc) {
+    p.pc.onicecandidate = p.pc.onconnectionstatechange = p.pc.ontrack = null;
+    p.pc.close();
+  }
+  if (p.element) {
+    p.element.pause();
+    p.element.srcObject = null;
+    p.element.remove();
+  }
+  p.source?.disconnect();
+  p.input.disconnect();
   p.pan?.disconnect();
-  p.audio.pause();
-  p.audio.srcObject = null;
-  let a = friends.get(key);
-  if (a) {
-    a.level?.node.disconnect();
-    a.level = null;
-    a.talking = false;
-  }
+  p.gain.disconnect();
+  clearVoiceLevel(p.actor);
+  if (p.relay && ![...peers.values()].some(q => q.relay)) stopCapture();
 }
-async function connectPeer(key, offer = false) {
-  if (peers.has(key)) return peers.get(key);
-  const pc = new RTCPeerConnection({ iceServers: CONFIG.iceServers }),
-    out = new Audio(),
-    p = { pc, audio: out, pending: [] };
-  peers.set(key, p);
-  pc.onicecandidate = (e) => {
-    if (e.candidate) send('voice', { candidate: e.candidate.toJSON() }, key);
-  };
-  pc.ontrack = (e) => {
-    const stream = new MediaStream([e.track]),
-      a = friends.get(key);
-    out.srcObject = stream;
-    if (a) meter(a, stream);
-    if (a?.level && audio.createStereoPanner) {
-      // Attach to a muted media element so Chromium keeps the incoming track active.
-      p.pan = audio.createStereoPanner();
-      p.gain = audio.createGain();
-      p.gain.gain.value = listen ? 1 : 0;
-      a.level.node.connect(p.pan).connect(p.gain).connect(audio.destination);
-    }
-    out.muted = !!p.pan || !listen;
-    out.play().catch(() => toast('Tap speaker to enable voice playback'));
-  };
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed' && peers.get(key) === p) closePeer(key);
-  };
-  if (offer) {
-    p.tx = pc.addTransceiver(micStream?.getAudioTracks()[0] || 'audio', { direction: 'sendrecv' });
-    await pc.setLocalDescription(await pc.createOffer());
-    send('voice', { desc: pc.localDescription.toJSON() }, key);
+function voiceVolume(p) {
+  const a = p.actor, near = voiceMode === 'near';
+  const x = a.pos.x - me.pos.x, z = a.pos.z - me.pos.z;
+  const loudness = !listen || !a.mic ? 0 : !near ? 1 :
+    a.home !== me.home ? 0 : clamp(1 - distance(me.pos, a.pos) / 32, 0, 1);
+  const at = audio.currentTime;
+  if (loudness !== p.volume) {
+    p.volume=loudness;
+    p.gain.gain.cancelScheduledValues(at);
+    p.gain.gain.setTargetAtTime(loudness, at, .016);
   }
+  if (p.pan) p.pan.pan.setTargetAtTime(near ? clamp((x*cos(orbit)-z*sin(orbit))/10,-1,1) : 0, at, .04);
+}
+function voiceSlot(key, relay) {
+  const actor = friends.get(key);
+  const p = { actor, relay, born:voiceNow(), last:0, pending:[], input:audio.createGain(),
+    pan:audio.createStereoPanner?.(), gain:audio.createGain(), playAt:0, chain:Promise.resolve() };
+  peers.set(key,p);
+  p.gain.gain.value = 0;
+  voiceMeter(actor,p.input);
+  if (p.pan) p.input.connect(p.pan).connect(p.gain);
+  else p.input.connect(p.gain);
+  p.gain.connect(audio.destination);
+  voiceVolume(p);
   return p;
 }
-async function signal(key, data) {
-  const p = await connectPeer(key),
-    pc = p.pc;
-  if (data.desc) {
-    await pc.setRemoteDescription(data.desc);
-    if (data.desc.type === 'offer') {
-      p.tx = pc.getTransceivers()[0];
-      p.tx.direction = 'sendrecv';
-      await p.tx.sender.replaceTrack(micStream?.getAudioTracks()[0] || null);
-      await pc.setLocalDescription(await pc.createAnswer());
-      send('voice', { desc: pc.localDescription.toJSON() }, key);
+function useVoiceRelay(key, notify=true) {
+  const a = friends.get(key), old = peers.get(key);
+  if (!online || !a || (!a.mic && !micStream) || old?.relay) return;
+  if (!relayAvailable || !a.canRelay) {
+    if (old && !old.warned) {
+      old.warned = true;
+      toast('Voice unavailable · Both players should reload the updated game.',5500);
     }
-    for (const c of p.pending) await pc.addIceCandidate(c);
-    p.pending.length = 0;
-  } else if (data.candidate) {
-    if (pc.remoteDescription) await pc.addIceCandidate(data.candidate);
-    else p.pending.push(data.candidate);
+    return;
   }
+  closePeer(key);
+  voiceSlot(key,true);
+  if (notify) send('voice',{relay:true},key);
+  if (micStream) startCapture();
+  voiceReadout();
+}
+function syncVoice(key) {
+  const a = friends.get(key);
+  if (!a || (!micStream && !a.mic)) return closePeer(key);
+  if (!audio || !online) return;
+  const old = peers.get(key);
+  if (old) {
+    if (old.relay && micStream) startCapture();
+    return;
+  }
+  const p = voiceSlot(key,false);
+  try {
+    const pc = p.pc = new RTCPeerConnection({iceServers:CONFIG.iceServers});
+    pc.onicecandidate = e => {
+      if (peers.get(key) === p && e.candidate) send('voice',{candidate:e.candidate.toJSON()},key);
+    };
+    pc.ontrack = e => {
+      if (peers.get(key) !== p || e.track.kind !== 'audio') return;
+      const stream = new MediaStream([e.track]);
+      // Web Audio is the only audible path. This element also keeps the
+      // receiver clock running on browsers that require a media element.
+      const el = p.element = document.createElement('audio');
+      el.muted = true;
+      el.autoplay = true;
+      el.hidden = true;
+      el.srcObject = stream;
+      document.body.appendChild(el);
+      el.play().catch(()=>{});
+      p.source = audio.createMediaStreamSource(stream);
+      p.source.connect(p.input);
+    };
+    pc.onconnectionstatechange = () => {
+      if (peers.get(key) !== p) return;
+      if (pc.connectionState === 'failed') useVoiceRelay(key);
+      if (pc.connectionState === 'disconnected') p.born = voiceNow();
+    };
+    if (id < key) {
+      p.tx = pc.addTransceiver(micStream?.getAudioTracks()[0] || 'audio',{direction:'sendrecv'});
+      p.chain = (async()=>{
+        await pc.setLocalDescription(await pc.createOffer());
+        if (peers.get(key) === p) send('voice',{desc:pc.localDescription.toJSON()},key);
+      })().catch(()=>{ if (peers.get(key) === p) useVoiceRelay(key); });
+    }
+  } catch { useVoiceRelay(key); }
+}
+function signal(key, data) {
+  if (data.relay === true) return useVoiceRelay(key,false);
+  syncVoice(key);
+  const p = peers.get(key);
+  if (!p?.pc) return;
+  // Queue descriptions and trickle ICE in order, even if the mic changes
+  // while an asynchronous offer is still being processed.
+  p.chain = p.chain.then(async()=>{
+    if (peers.get(key) !== p) return;
+    const pc = p.pc;
+    if (data.desc) {
+      if (data.desc.type !== (id < key ? 'answer' : 'offer')) return;
+      await pc.setRemoteDescription(data.desc);
+      if (data.desc.type === 'offer') {
+        p.tx = pc.getTransceivers().find(t=>t.receiver.track.kind==='audio');
+        p.tx.direction = 'sendrecv';
+        await p.tx.sender.replaceTrack(micStream?.getAudioTracks()[0] || null);
+        await pc.setLocalDescription(await pc.createAnswer());
+        if (peers.get(key) === p) send('voice',{desc:pc.localDescription.toJSON()},key);
+      }
+      for (const c of p.pending.splice(0)) await pc.addIceCandidate(c);
+    } else if (data.candidate) {
+      if (pc.remoteDescription) await pc.addIceCandidate(data.candidate);
+      else if (p.pending.length < 48) p.pending.push(data.candidate);
+    }
+  }).catch(()=>{ if (peers.get(key) === p) useVoiceRelay(key); });
+}
+
+// Voice relay codec: 40 ms of 16 kHz mono, logarithmic 8-bit samples.
+// One text event per frame keeps Socket.IO packets atomic.
+function makeVoiceEncoder(rate, deliver) {
+  let phase=0, sum=0, n=0, block=new Uint8Array(640), count=0;
+  const factor=127/Math.log(256);
+  return function(samples) {
+    for (let i=0;i<samples.length;i++) {
+      sum+=samples[i]; n++; phase+=16000;
+      if (phase<rate) continue;
+      const s=Math.min(1,Math.max(-1,sum/n));
+      phase-=rate; sum=0; n=0;
+      block[count++]=128+Math.round(Math.sign(s)*factor*Math.log1p(255*Math.abs(s)));
+      if (count===640) {
+        deliver(block);
+        block=new Uint8Array(640); count=0;
+      }
+    }
+  };
+}
+const voiceDecode = Float32Array.from({length:256},(_,i)=>
+  Math.sign(i-128)*(256**(Math.abs(i-128)/127)-1)/255);
+async function loadVoiceWorklet() {
+  const source = makeVoiceEncoder.toString() + `
+  class RoomMic extends AudioWorkletProcessor {
+    constructor() {
+      super();
+      this.feed=makeVoiceEncoder(sampleRate, b=>this.port.postMessage(b,[b.buffer]));
+    }
+    process(inputs) {
+      if (inputs[0]?.[0]) this.feed(inputs[0][0]);
+      return true;
+    }
+  }
+  registerProcessor('room-mic',RoomMic);`;
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  try { await audio.audioWorklet.addModule(url); return true; }
+  catch { return false; }
+  finally { URL.revokeObjectURL(url); }
+}
+function stopCapture() {
+  const c = voiceCapture;
+  voiceCapture = null;
+  if (!c) return;
+  if (c.node?.port) c.node.port.close();
+  else if (c.node) c.node.onaudioprocess=null;
+  c.source?.disconnect();
+  c.node?.disconnect();
+  c.silent?.disconnect();
+}
+async function startCapture() {
+  if (!micStream || voiceCapture || !online) return;
+  const c=voiceCapture={session:voiceSession};
+  const publish = bytes => {
+    if (c!==voiceCapture || !online || !micStream || !socket?.connected || c.session!==voiceSession) return;
+    const ids=[];
+    for (const [k,p] of peers) if (p.relay) ids.push(k);
+    if (!ids.length) return;
+    const frame=btoa(String.fromCharCode(...bytes));
+    // A busy game socket can have a movement packet in flight. Allow a
+    // small backlog so normal gameplay doesn't erase syllables.
+    if (socket.io.engine.writeBuffer.length < 7)
+      socket.emit('voice:frame',ids,c.session,frame);
+  };
+  try {
+    const modern = audio.audioWorklet && window.AudioWorkletNode && await (voiceWorklet ||= loadVoiceWorklet());
+    if (c!==voiceCapture) return;
+    c.source=audio.createMediaStreamSource(micStream);
+    if (modern) {
+      c.node=new AudioWorkletNode(audio,'room-mic',{channelCount:1,channelCountMode:'explicit'});
+      c.node.port.onmessage=e=>publish(e.data);
+    } else {
+      const feed=makeVoiceEncoder(audio.sampleRate,publish);
+      c.node=audio.createScriptProcessor(2048,1,1);
+      c.node.onaudioprocess=e=>feed(e.inputBuffer.getChannelData(0));
+    }
+    // Keep capture running without feeding the local mic to speakers.
+    c.silent=audio.createGain();
+    c.silent.gain.value=0;
+    c.source.connect(c.node).connect(c.silent).connect(audio.destination);
+  } catch {
+    if (voiceCapture===c) {
+      stopMic();
+      toast('Audio capture failed · Reopen the game in Chrome or Safari.',5000);
+    }
+  }
+}
+function receiveVoiceFrame(key, session, packet) {
+  const a=friends.get(key);
+  if (!online || !a?.mic || session!==a.voiceSession || !audio ||
+      typeof packet!=='string' || packet.length!==856) return;
+  if (!peers.get(key)?.relay) useVoiceRelay(key,false);
+  const p=peers.get(key);
+  if (!p?.relay) return;
+  p.last=voiceNow();
+  if (!listen || audio.state!=='running') return;
+  const t=audio.currentTime;
+  if (p.playAt>t+.24) return; // bounded playout delay after network stalls
+  const bytes=atob(packet);
+  if (bytes.length!==640) return;
+  const buf=audio.createBuffer(1,640,16000), data=buf.getChannelData(0);
+  for (let i=0;i<640;i++) data[i]=voiceDecode[bytes.charCodeAt(i)];
+  if (p.playAt<t+.003) p.playAt=t+.075;
+  const node=audio.createBufferSource();
+  node.buffer=buf;
+  node.connect(p.input);
+  node.onended=()=>node.disconnect();
+  node.start(p.playAt);
+  p.playAt+=buf.duration;
+}
+function micChanged() {
+  if (!me || !playing) return;
+  send('state',state());
+  for (const [key] of friends) {
+    syncVoice(key);
+    const p=peers.get(key);
+    if (p?.tx) p.tx.sender.replaceTrack(micStream?.getAudioTracks()[0]||null)
+      .catch(()=>{ if(peers.get(key)===p) useVoiceRelay(key); });
+  }
+  voiceReadout();
 }
 function stopMic() {
-  const old = micStream;
-  micStream = null;
-  old?.getTracks().forEach((t) => t.stop());
-  if (me) {
-    me.level?.node.disconnect();
-    me.level = null;
-    me.talking = false;
-  }
-  $('mic').innerHTML = svg('muted');
-  $('mic').title = 'Unmute mic';
+  voicePending++;
+  const old=micStream;
+  micStream=null;
+  voiceSession='';
+  stopCapture();
+  old?.getTracks().forEach(t=>{ t.onended=null; t.stop(); });
+  clearVoiceLevel(me);
+  $('mic').innerHTML=svg('muted');
+  $('mic').title='Unmute mic · Everyone in this room can hear you';
   $('mic').classList.remove('on');
+  $('mic').setAttribute('aria-pressed','false');
+  if (old) micChanged();
 }
-$('mic').onclick = async () => {
+$('mic').onclick=async()=>{
   unlock();
-  $('mic').disabled = true;
+  if (micStream) { stopMic(); toast('Microphone muted'); return; }
+  if (!online) return toast('Wait for the village to reconnect.');
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
+    return toast('Open GamePodu using HTTPS in Chrome or Safari to use voice.',5000);
+  const attempt=++voicePending;
+  $('mic').disabled=true;
   try {
-    if (micStream) stopMic();
-    else {
-      micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-        video: false,
-      });
-      meter(me, micStream);
-      micStream.getAudioTracks()[0].onended = stopMic;
-      $('mic').innerHTML = svg('mic');
-      $('mic').title = 'Mute mic';
-      $('mic').classList.add('on');
-    }
-    for (const [key, p] of peers)
-      if (p.tx) p.tx.sender.replaceTrack(micStream?.getAudioTracks()[0] || null).catch(() => closePeer(key));
-    send('state', state());
-    toast(micStream ? 'Microphone on · ' + friends.size + ' friends' : 'Microphone muted');
-  } catch {
+    const stream=await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    if (attempt!==voicePending || !online) { stream.getTracks().forEach(t=>t.stop()); return; }
+    micStream=stream;
+    voiceSession=uid();
+    voiceMeter(me,audio.createMediaStreamSource(stream));
+    stream.getAudioTracks()[0].onended=()=>{
+      if (micStream===stream) { stopMic(); toast('Microphone disconnected · Tap mic to reconnect.'); }
+    };
+    $('mic').innerHTML=svg('mic');
+    $('mic').title='Mute room microphone';
+    $('mic').classList.add('on');
+    $('mic').setAttribute('aria-pressed','true');
+    micChanged();
+    toast('Mic on · Everyone in room '+room+' can hear you. Voice may use the game server.',5000);
+  } catch (e) {
     stopMic();
-    toast('Mic unavailable · Allow microphone access on HTTPS or localhost.', 4500);
-  } finally {
-    $('mic').disabled = false;
-  }
+    toast(e.name==='NotAllowedError'?'Allow microphone access in site settings, then tap mic again.':
+      e.name==='NotFoundError'?'No microphone found. Connect one and try again.':
+      'Mic unavailable · Close other calls and try again.',5000);
+  } finally { $('mic').disabled=false; }
 };
-$('speaker').onclick = () => {
+$('speaker').onclick=()=>{
   unlock();
-  listen = !listen;
-  for (let p of peers.values()) {
-    p.audio.muted = !!p.pan || !listen;
-    if (p.gain && !listen) p.gain.gain.value = 0;
-    if (listen) p.audio.play().catch(() => {});
+  listen=!listen;
+  for (const p of peers.values()) {
+    if (!listen) { p.volume=0; p.gain.gain.cancelScheduledValues(audio.currentTime); p.gain.gain.value=0; }
+    else { voiceVolume(p); p.element?.play().catch(()=>{}); }
   }
-  $('speaker').innerHTML = svg(listen ? 'headphones' : 'quiet');
-  $('speaker').title = listen ? 'Mute voice chat' : 'Enable voice chat';
-  toast(listen ? 'Voice chat on' : 'Voice chat muted');
+  $('speaker').innerHTML=svg(listen?'headphones':'quiet');
+  $('speaker').title=listen?'Mute voice chat':'Enable voice chat';
+  $('speaker').setAttribute('aria-pressed',String(listen));
+  toast(listen?'Voice chat on':'Voice chat muted');
+  voiceReadout();
 };
 function voiceLevels() {
-  for (let a of [me, ...friends.values()]) {
-    if (!a.level) continue;
-    let { an, buf } = a.level;
+  for (const a of [me,...friends.values()]) {
+    if (!a?.level) continue;
+    const {an,buf}=a.level;
     an.getByteTimeDomainData(buf);
-    a.talking = buf.some((n) => abs(n - 128) > 8);
-    const p = peers.get(a.key);
-    if (p) {
-      const near = voiceMode !== 'group',
-        delta = a.pos.clone().sub(me.pos);
-      const level = near && me.home !== a.home ? 0 : near ? clamp(1 - delta.length() / 32, 0, 1) : 1;
-      if (p.pan) {
-        p.gain.gain.setTargetAtTime(listen ? level : 0, audio.currentTime, 0.05);
-        p.pan.pan.setTargetAtTime(
-          near ? clamp((delta.x * cos(orbit) - delta.z * sin(orbit)) / 10, -1, 1) : 0,
-          audio.currentTime,
-          0.05,
-        );
-      } else p.audio.volume = level;
-    }
+    a.talking=buf.some(v=>Math.abs(v-128)>6);
+    const p=peers.get(a.key);
+    if (p) voiceVolume(p);
   }
 }
+function voiceReadout() {
+  const line=$('voiceInfo');
+  const rows=[];
+  for (const p of peers.values()) {
+    const status=!p.actor.mic?'Mic off':voiceNow()-p.last<2400 && p.last?
+      (p.relay?'Receiving via server':'Receiving directly'):'Connecting…';
+    rows.push(p.actor.name+' · '+status);
+  }
+  if (line) line.textContent=[
+    (micStream?'Mic on':'Mic off')+' · '+(!listen?'Headphones off':audio?.state!=='running'?'Tap to resume audio':'Headphones on'),
+    ...rows.slice(0,10)
+  ].join('\n');
+  if ($('relayVoice')) $('relayVoice').disabled=!relayAvailable||!peers.size;
+}
+function resumeRoomAudio() {
+  if (!playing || !audio) return;
+  if (audio.state!=='running') audio.resume().catch(()=>{});
+  for(const p of peers.values()) if(p.element?.paused) p.element.play().catch(()=>{});
+}
+document.addEventListener('pointerdown',resumeRoomAudio,{passive:true});
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) resumeRoomAudio(); });
+// An illuminated mic shows capture only. Confirm incoming audio using RTP
+// counters and move to the relay even when ICE stays stuck in "new".
+setInterval(()=>{
+  if (!playing || !online) return;
+  voiceReadout();
+  const now=voiceNow();
+  for (const [key,p] of peers) {
+    if (p.relay) {
+      if (p.actor.mic && now-Math.max(p.last,p.born,p.requested||0)>3000) {
+        p.requested=now;
+        send('voice',{relay:true},key);
+      }
+      continue;
+    }
+    if (now-Math.max(p.born,p.last)>3500 && (p.actor.mic || p.pc?.connectionState!=='connected')) {
+      useVoiceRelay(key);
+      continue;
+    }
+    if (!p.pc || !p.actor.mic || p.checking) continue;
+    p.checking=true;
+    p.pc.getStats().then(list=>{
+      list.forEach(r=>{
+        if (r.type==='inbound-rtp' && r.kind==='audio' && r.bytesReceived>(p.received||0)) {
+          p.last=voiceNow();
+          p.received=r.bytesReceived;
+        }
+      });
+    }).catch(()=>{}).finally(()=>p.checking=false);
+  }
+},600);
 addEventListener('pagehide', () => {
-  send('leave', {});
   stopMic();
+  send('leave', {});
   for (let key of peers.keys()) closePeer(key);
   socket?.disconnect();
   channel?.close();
@@ -10914,7 +11162,9 @@ $('party').onclick = () => {
  <div class="line">Your ID <b>${id}</b></div>
  <div class="line">Friends in room <b id="roomCount">${friends.size}</b></div>
  <label for="mode">Voice chat</label><select id="mode"><option value="group">Whole party</option><option value="near">Nearby voices · 32 units</option></select>
- <p>Use the mic and headphones at the top of the screen. Use voice with people you trust.</p>`,
+ <p id="voiceInfo" style="white-space:pre-line;overflow-wrap:anywhere;color:#b4f6e1"></p>
+ <button id="relayVoice" class="wide">Use server audio</button>
+ <p>Everyone in this room can hear an open mic. Nearby voices changes what you hear. If direct chat fails, the game server forwards audio without recording it. Use a room you trust.</p>`,
   );
   $('profile').onclick = editProfile;
   const homeLink=document.createElement('a');
@@ -10922,6 +11172,14 @@ $('party').onclick = () => {
   content.append(homeLink);
   $('link').value = link();
   $('link').onclick = (e) => e.target.select();
+  voiceReadout();
+  $('relayVoice').onclick=()=>{
+    resumeRoomAudio();
+    if (!listen) $('speaker').click();
+    for (const key of [...peers.keys()]) useVoiceRelay(key);
+    voiceReadout();
+    toast('Server audio requested · Check the voice status here.');
+  };
   $('mode').value = voiceMode;
   $('mode').onchange = (e) => (voiceMode = e.target.value);
   $('copy').onclick = async () => {
