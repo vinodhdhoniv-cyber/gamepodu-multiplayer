@@ -6,6 +6,7 @@ const fs = require('node:fs'),
   http = require('node:http'),
   { randomBytes, createHash } = require('node:crypto'),
   { Server } = require('socket.io');
+const serveSkate = require('./skate/game.cjs');
 const env = process.env,
   port = Number(env.PORT || 8431);
 const origin = new URL(env.PUBLIC_ORIGIN || env.RENDER_EXTERNAL_URL || 'http://localhost:' + port).origin;
@@ -507,6 +508,9 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Frame-Options', 'DENY');
+  if (u.pathname === '/games/skate-cake-rush' || u.pathname.startsWith('/games/skate-cake-rush/')) {
+    return serveSkate(req, res, u);
+  }
   if (u.pathname.startsWith('/spotlight-photo/')) {
     const key = leaders19()[0]?.portrait29;
     res.setHeader('Cache-Control', 'private, no-store');

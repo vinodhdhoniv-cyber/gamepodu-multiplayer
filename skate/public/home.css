@@ -1,0 +1,31 @@
+/* GamePodu gallery */
+body{max-width:1480px}
+header{height:clamp(76px,11vh,108px)}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2vw,32px)}
+.games>section{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;background:#131b31;border:1px solid #ffffff26;border-radius:28px;--accent:var(--lime)}
+.games>.rush{background:#28172c;--accent:#ffd664}
+.games .scene{height:auto;position:relative;aspect-ratio:1.81;isolation:isolate}
+.scene img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-2}
+.scene:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 67%,#131b31 100%);z-index:-1}
+.rush .scene:after{background:linear-gradient(180deg,transparent 77%,#28172c 100%)}
+.games article{padding:0 clamp(22px,2.6vw,42px) clamp(26px,3vw,42px);width:100%;flex:1;display:flex;flex-direction:column;margin-top:-6px;z-index:2}
+.games h1,.games h2{font:400 clamp(46px,4.9vw,78px)/.99 Yuletide,Georgia,serif;letter-spacing:-.025em;margin:16px 0 14px;color:#fff;text-shadow:0 4px 8px #0004}
+.games h1 br{display:none}
+.games h1 span:before{content:" "}
+.games h2 span{color:#ffda87}
+.games p{max-width:480px;line-height:1.45;font-size:clamp(16px,1.18vw,18px);font-weight:600;margin:0 0 26px}
+.rush p{color:#f3deed}
+.games .status{color:var(--accent)}
+.games .row{margin-top:auto;gap:10px}
+.games .row>*{font-size:16px;padding:15px 17px;white-space:nowrap;min-height:52px;flex:1}
+.games .row .play{background:var(--accent);color:#151b28}
+.games .row .play svg{width:15px;height:15px}
+.games #count,.games #rush-count{position:absolute;top:16px;right:16px;bottom:auto;background:#0b1125e6;padding:8px 13px;border:1px solid #ffffff38;border-radius:50px;font-size:14px;display:flex;align-items:center;gap:8px}
+#rush-count svg{color:#ffd66f;width:17px;height:17px}
+#rush-count[hidden]{display:none!important}
+.games main{display:contents}
+main.games{display:grid;align-items:stretch;background:none;min-height:0;border:0;border-radius:0;overflow:visible}
+main.games:before{display:none}
+@media(max-width:1040px) and (min-width:761px){.games h1,.games h2{font-size:4.65vw}.games .row>*{font-size:14px;padding:12px 9px;min-height:46px}.games article{padding-inline:20px}}
+@media(max-width:760px){main.games{grid-template-columns:1fr;gap:22px}.games article{margin-top:-4px;padding:0 6% 24px}.games h1,.games h2{font-size:clamp(39px,10vw,58px);margin:13px 0}.games p{margin-bottom:20px}.games .row>*{padding:12px 9px;font-size:15px;min-height:46px}.games #count,.games #rush-count{top:12px;right:12px;font-size:12px}.games>section{border-radius:22px}.games .status{font-size:11px}header span{font-size:13px}}
+@media(max-width:375px){.games .row>*{padding:10px 6px;font-size:14px}.games .row{gap:7px}.games .row .play svg{display:none}.games h1,.games h2{font-size:10vw}}
