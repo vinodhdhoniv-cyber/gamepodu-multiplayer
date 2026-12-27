@@ -1,0 +1,23 @@
+.games>.truck{--accent:#ff9eaf;background:#251831}
+.truck .scene img{width:126%;left:auto;object-position:right center}
+.truck .scene:after{background:linear-gradient(180deg,transparent 74%,#251831 100%)}
+.truck h2 span{color:#ff9eaf;display:block}
+.truck p{color:#ffe2ed}
+@media(min-width:1041px){
+  body{padding-inline:min(4vw,60px)}
+  main.games{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,1.65vw,26px)}
+  .games article{padding:0 clamp(19px,1.95vw,30px) 30px}
+  .games h1,.games h2{font-size:clamp(38px,3.7vw,55px)}
+  .games :is(h1,h2) span{display:block}
+  .games .row>*{font-size:clamp(14px,1.23vw,16px);padding:12px 8px}
+  .games p{font-size:clamp(16px,1.15vw,17px)}
+  .games .status{letter-spacing:.12em}
+}
+@media(min-width:761px) and (max-width:1040px){
+  .games>.truck{grid-column:1/-1;flex-direction:row}
+  .truck .scene{width:47%;aspect-ratio:auto;overflow:hidden}
+  .truck .scene img{width:132%;object-position:90% center}
+  .truck .scene:after{background:linear-gradient(90deg,transparent 75%,#251831)}
+  .games .truck article{margin:0;padding-block:24px}
+  .games .truck p{margin-bottom:16px}
+}

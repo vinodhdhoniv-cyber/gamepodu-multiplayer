@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>New Year 2027 Cake Rush · GamePodu</title>
+<meta name="description" content="Drive a bakery truck through Chennai in 10 free 3D delivery levels. Get the cakes to the rooftop party before midnight.">
+<meta property="og:title" content="New Year 2027 Cake Rush · GamePodu">
+<meta property="og:description" content="Dodge autos and speed breakers with up to 30 cakes on your truck. Can you make it to the party before midnight?">
+<meta property="og:image" content="https://gamepodu.com/games/new-year-cake-rush/chennai.webp">
+<meta name="theme-color" content="#101739"><link rel="icon" href="data:,">
+<link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="chennai.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="menu">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol viewBox="0 0 24 24" id="speak"><path d="M4 9H2v6h4l6 5V4L6 9Z" fill="currentColor"/><path d="M15.5 8.2Q19 12 15.5 15.8M18.8 5Q25 12 18.8 19"/></symbol>
+<symbol viewBox="0 0 24 24" id="mute"><path d="M4 9H2v6h4l6 5V4L6 9Z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="expand"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="pause"><path stroke-width="5" d="M8 5v14m8 0V5"/></symbol>
+<symbol viewBox="0 0 24 24" id="play"><path fill="currentColor" d="M5 3.8Q5 1 8 3l13 8q1.4 1 0 2L8 21q-3 2-3-1Z" stroke="none"/></symbol>
+<symbol id="stages" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="locked" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="cleared" viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="help"><circle cx="12" cy="12" r="10"/><path d="M9 9a3.2 3.2 0 1 1 5 2.8q-2 1.1-2 2M12 17v.15"/></symbol>
+<symbol id="cake" viewBox="0 0 48 48">
+<g stroke="#47203a" stroke-width="1.3" stroke-linejoin="round"><path d="M3 39L45 39Q47 46 24 46T3 39Z" fill="#ffc65d"/><path d="M6 24H42V39Q24 44 6 39Z" fill="#fc6282"/><path d="M6 32Q24 38 42 32" stroke="#ffcb84" fill="none" stroke-width="4"/><path d="M6 28Q3 19 13 20H35Q45 19 42 28Q39 34 35 27Q32 33 28 27Q24 36 20 27Q16 33 13 27Q8 33 6 28Z" fill="#fff3d5"/><path d="M14 21V13H34V21Q24 25 14 21Z" fill="#f89885"/><rect x="12" y="11" width="24" height="6" rx="3" fill="#fff5da"/><path stroke="#ffcf61" stroke-width="3" d="M24 11V7M17 11V9M31 11V9"/></g><path fill="#ff9839" d="M24 0q-6 7 0 7t0-7M17 2q-5 6 0 6t0-6M31 2q-5 6 0 6t0-6"/></symbol>
+</defs></svg>
+<main id="stage" aria-label="New Year 2027 Cake Rush"></main>
+<section id="menu">
+ <div class="art"></div><div id="flecks"></div>
+ <a class="podu" href="/" aria-label="Back to GamePodu">‹ &nbsp; GamePodu</a>
+ <div id="launch">
+  <h1 aria-label="New Year 2027 Cake Rush">
+  <svg viewBox="0 0 536 390" aria-hidden="true" class="logo">
+  <defs>
+   <linearGradient id="cream" x1="0" y1="0" x2=".1" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#fffae9"/><stop offset=".98" stop-color="#ffe4a6"/></linearGradient>
+   <linearGradient id="berry" x1="0" y1="0" x2=".15" y2="1"><stop stop-color="#ffabbb"/><stop offset=".33" stop-color="#ff6d92"/><stop offset=".88" stop-color="#ff375f"/><stop offset="1" stop-color="#f63154"/></linearGradient>
+   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3a0"/><stop offset="1" stop-color="#ffb738"/></linearGradient>
+   <g id="word1"><text x="269" y="191" textLength="410" lengthAdjust="spacingAndGlyphs">CAKE</text></g>
+   <g id="word2"><text x="259" y="326" textLength="435" lengthAdjust="spacingAndGlyphs">RUSH</text></g>
+   <path id="star" d="M0-22Q3-3 17 0Q3 3 0 22Q-3 3-17 0Q-3-3 0-22Z"/>
+  </defs>
+  <g transform="rotate(-7 270 195) translate(30 0) skewX(-9)" stroke-linejoin="round" text-anchor="middle">
+   <g font-size="179" letter-spacing="-1" stroke-width="24" fill="#4b1837" stroke="#4b1837">
+   <use href="#word1" y="17"/><use href="#word2" y="19"/><use href="#word1"/><use href="#word2"/>
+   <use href="#word1" y="14" fill="#d06b36" stroke="#bb532c" stroke-width="10"/>
+   <use href="#word1" y="8" fill="#ffb740" stroke="#ffad47" stroke-width="9"/>
+   <use href="#word1" fill="url(#cream)" stroke="#fff6d8" stroke-width="4"/>
+   <use href="#word2" y="15" fill="#9d153c" stroke="#9d153c" stroke-width="10"/>
+   <use href="#word2" y="9" fill="#d9194a" stroke="#d9194a" stroke-width="9"/>
+   <use href="#word2" fill="url(#berry)" stroke="#ffb4b5" stroke-width="5" paint-order="stroke"/>
+   </g>
+   <text x="269" y="52" font-size="47" textLength="355" lengthAdjust="spacingAndGlyphs" letter-spacing="2.2" fill="url(#gold)" stroke="#41193a" stroke-width="9" paint-order="stroke">NEW YEAR 2027</text>
+   <g fill="url(#gold)"><use href="#star" transform="translate(66 36)"/><use href="#star" transform="translate(475 33)"/><use href="#star" transform="translate(17 205) scale(.75)"/><use href="#star" transform="translate(499 207) scale(1.2)"/><use href="#star" transform="translate(518 182) scale(.52)"/>
+   <path d="M73 355Q280 371 460 338Q326 383 73 355Z"/></g>
+   <path d="M53 87 22 71M42 112 9 109M482 305l21 8m-25 12 13 13" stroke-width="8" stroke="#ffcd67" stroke-linecap="round"/>
+   <g fill="white"><use href="#star" transform="translate(421 95) scale(.9)"/><use href="#star" transform="translate(101 227) scale(.72)"/></g>
+  </g></svg></h1>
+  <button class="primary" id="start"><svg><use href="#play"/></svg><span id="playLabel">Play level 1</span></button>
+  <div class="menuLinks"><button class="how" id="levels"><svg><use href="#stages"/></svg>Levels</button>
+  <button class="how" id="how"><svg><use href="#help"/></svg>How to play</button></div>
+ </div>
+</section>
+<div id="hud">
+ <div class="panel stats">
+ <div class="cakes"><svg><use href="#cake"/></svg><div><span id="count">12</span><span class="small"> / <span id="total">12</span></span> <b>CAKES</b></div></div>
+ <div class="order"><span id="levelTag">Level 1</span><span id="target">Deliver 7</span></div>
+ <div class="route"><div class="track"><i id="progress"></i></div><span id="meters">320 m</span></div>
+ </div>
+ <div class="panel time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M12 6v6l4 2"/></svg><span id="timer">1:15</span></div>
+ <div class="panel speed"><span id="kph">0</span> km/h</div><div id="hint"></div>
+ <div id="touch">
+ <div><button data-key="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="m15 4-9 8 9 8"/></svg></button><button data-key="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="m9 4 9 8-9 8"/></svg></button></div>
+ <div><button data-key="brake" aria-label="Brake and reverse"><svg viewBox="0 0 32 32"><rect x="2" y="6" width="28" height="20" rx="4"/><path d="M10 12v8m6-8v8m6-8v8"/></svg></button><button data-key="gas" aria-label="Accelerate"><svg viewBox="0 0 32 32"><rect x="7" y="1" width="18" height="30" rx="5"/><path d="M13 7v18m6-18v18"/></svg></button></div>
+ </div>
+</div>
+<nav>
+<button id="audio" aria-label="Mute sound" title="Sound"><svg><use href="#speak"/></svg></button>
+<button id="full" aria-label="Full screen" title="Full screen"><svg><use href="#expand"/></svg></button>
+<button id="hold" aria-label="Pause" title="Pause"><svg><use href="#pause"/></svg></button>
+</nav>
+<div id="overlay" hidden><div class="dialog" role="dialog" aria-modal="true"><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div id="content"></div><button id="go" class="primary"></button><button id="secondary"></button><button id="home">Main menu</button></div></div>
+<div id="loading" hidden><svg><use href="#cake"/></svg>Loading Chennai…</div>
+<script src="rush.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if (location.hash === '#levels') {
+    history.replaceState(null, '', location.pathname + location.search);
+    document.getElementById('levels').click();
+  }
+});
+</script>
+</body></html>
