@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Last Water Truck to Chennai: Day Zero</title>
+<meta property="og:title" content="Last Water Truck to Chennai: Day Zero">
+<meta property="og:description" content="Drive across Chennai in 65 seconds. How many kodams can you save?">
+<meta property="og:image" content="https://gamepodu.com/games/last-water-truck/chennai.webp">
+<meta name="theme-color" content="#322219"><meta name="description" content="Guide a blue mini-truck through a golden-hour Chennai neighborhood. Deliver more kodams with each level before Day Zero.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 3H23L21 9Q35 15 24 29H8Q-3 15 11 9Z' fill='%23158ecb'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+:root{font:16px system-ui,sans-serif;color:#fff2d3;--pad:clamp(16px,2.55vw,42px);--unit:clamp(32px,3.4vw,64px);--cream:#fff2d3}
+body{margin:0;overflow:hidden;background:#392d22}
+#street,#tint,#loading,#curtain{position:fixed;inset:0;width:100%;height:100%}
+#tint{background:radial-gradient(ellipse at 52% 48%,transparent 47%,#4d230b32 100%),radial-gradient(ellipse 42% 35% at 0 0,#190e0770,transparent);pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+#hud{position:fixed;left:max(env(safe-area-inset-left),var(--pad));top:max(env(safe-area-inset-top),var(--pad));filter:drop-shadow(0 1px 2px #2e170dc4);display:grid;gap:calc(var(--unit)*.26);width:calc(var(--unit)*4.35);font-size:var(--unit)}
+#trip{font-size:clamp(14px,.35em,21px);font-weight:680;text-align:left}
+#stage{display:flex;justify-content:space-between;align-items:center;font:750 clamp(14px,.35em,21px)/1.2 system-ui;text-shadow:0 1px 4px #301603;white-space:nowrap}
+#level{color:#ffdd97}
+#hud{min-width:142px;text-shadow:0 1px 3px #1c0d05b0}
+#bar{position:relative;height:.342em;border: .055em solid currentColor;background:#45291066;border-radius:1em;box-shadow:0 0 0 .02em #29130550;display:flex;align-items:center;padding:0 .048em}
+#fill{background:currentColor;border-radius:1em;height:64%;width:100%;transform-origin:left}
+#sun{position:absolute;width:.207em;height:.207em;right:1.6%;top:50%;transform:translate(50%,-50%);border:.033em solid #6a411a;border-radius:100%;background:#ffcd68;box-shadow:0 0 .09em #9c5a0d}
+#load{display:flex;align-items:baseline;height:1.16em;margin-left:.06em;line-height:1.08;font-weight:750;letter-spacing:-.045em;gap:.175em}
+#load svg{width:1.16em;height:1.23em;align-self:center;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#count{font-variant-numeric:tabular-nums}
+small{font-size:.68em;font-weight:650;letter-spacing:0}
+#hud.low #bar,#hud.low #sun,#hud.lost #load{color:#ffb977;animation:warn .68s ease infinite alternate}
+@keyframes warn{to{opacity:.55}}
+#loading,#curtain{display:grid;place-items:center;background:#21180cc2;backdrop-filter:blur(6px);text-align:center;z-index:4}
+#loading{background:#33231d;font-weight:700;letter-spacing:.15em;font-size:.95rem;color:#ffdc90}
+[hidden]{display:none!important}
+#dialog{padding:1rem;max-width:580px;max-height:100dvh;overflow-y:auto;touch-action:pan-y}
+#eyebrow{font-weight:750;color:#ffcf77;letter-spacing:.15em;font-size:.9rem;text-transform:uppercase}
+h1{font-weight:850;letter-spacing:-.045em;font-size:clamp(2rem,6vw,4.4rem);line-height:1;margin:.34em 0}
+#detail{line-height:1.6;font-size:clamp(1rem,2.2vw,1.22rem);text-wrap:balance}
+#buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px}
+#buttons button{min-height:44px;border:1px solid #fff3;border-radius:48px;padding:.84em 1.6em;font-weight:700;background:#40230f91}
+#buttons #play{background:#ffe4a9;color:#42250d}
+#mobile{display:none;position:fixed;bottom:max(env(safe-area-inset-bottom),3.6vh);left:max(env(safe-area-inset-left),4vw);right:max(env(safe-area-inset-right),4vw);align-items:end;justify-content:space-between;pointer-events:none}
+.touch #mobile{display:flex}
+#mobile button{pointer-events:auto;display:grid;place-items:center;border:2px solid #ffefd1ad;background:#24191266;box-shadow:0 2px 9px #271a1530;backdrop-filter:blur(5px)}
+#steer{width:clamp(98px,23vmin,146px);aspect-ratio:1;border-radius:50%}
+#steer svg{width:89%;opacity:.9}
+#pedals{display:flex;gap:clamp(13px,4vmin,26px);align-items:end}
+#pedals button{width:clamp(58px,13vmin,88px);height:clamp(69px,17vmin,112px);border-radius:18px}
+#pedals button+button{height:clamp(95px,24vmin,152px)}
+#pedals button.pressed{background:#fcce75aa}
+#pedals i{display:block;width:49%;height:61%;background:repeating-linear-gradient(-35deg,#fff1d1a6 0 4px,transparent 4px 10px);border-radius:6px}
+@media(max-height:440px){#detail{line-height:1.3;margin:.45em 0}#buttons{margin-top:8px}h1{font-size:2rem;margin:8px 0}}
+@media(max-width:680px),(max-height:510px){:root{--unit:29px;--pad:18px}}
+#readouts{display:flex;width:100%;justify-content:space-between;align-items:center;font-size:clamp(14px,.408em,24px);line-height:1.22;font-weight:660;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #301603}
+#readouts span{display:flex;align-items:center;gap:.31em}
+#readouts svg{width:1.02em;height:1.02em;fill:none;stroke:currentColor;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round}
+#readouts b{font-weight:inherit}
+#hud.low #timer{color:#ffb16b}
+#mute{color:var(--cream);font-size:.96rem;font-weight:580;padding:.54rem .8rem;margin-top:.4rem;text-decoration:underline;text-underline-offset:.24em}
+@media(max-height:398px){#dialog{padding:.24rem}#mute{margin-top:0;padding:.28rem}#eyebrow{font-size:.78rem}}
+@media(max-width:490px),(max-height:440px){
+ #buttons button{padding:.68em 1.12em}#buttons{gap:8px}#dialog{padding:.6rem;max-width:94vw}
+}
+@media(max-height:440px){#hud{gap:4px;top:max(env(safe-area-inset-top),12px)}}
+#home{display:inline-block;color:var(--cream);font-size:.96rem;font-weight:580;padding:.54rem .8rem;text-underline-offset:.24em}
+</style></head>
+<body>
+<canvas id="street" aria-label="Chennai delivery route. Drive with WASD or the arrow keys. Shift limits speed. Press Escape for the mission and controls."></canvas><div id="tint"></div>
+<button id="hud" aria-label="Pause and view mission" title="Mission and controls (Esc)">
+ <div id="stage"><span id="level">Level 1</span><span id="target">Goal 12</span></div>
+ <div id="bar"><div id="fill"></div><span id="sun"></span></div>
+ <div id="load"><svg viewBox="0 0 62 66" fill="none" aria-hidden="true">
+ <defs><path id="shape" d="M16 12C7 3 50 3 46 11L42 15Q40 19 45 23C56 29 59 35 55 45L49 57C45 64 18 64 13 57L7 45C3 34 7 29 17 23Q22 19 20 15Z"/><path id="line" d="M16 12Q31 16 46 11M7 32Q31 45 55 32"/></defs>
+ <use href="#shape" fill="currentColor" stroke="#422f20" stroke-width="6"/><use href="#shape" stroke="currentColor" stroke-width="2.5"/><use href="#line" stroke="#674c32" stroke-width="2.2"/><ellipse cx="31" cy="9.7" rx="10.6" ry="1.9" fill="#674c32"/></svg>
+ <span id="count">20</span><small id="capacity">/ 20</small>
+ </div>
+ <div id="readouts">
+  <span id="timer" title="Time left"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.6"/><path d="M12 9v5l3 1.8M9.5 1.8h5M12 2v2.5M18.8 6.5l1.8-1.8"/></svg><b id="clock">01:05</b></span>
+  <span title="Distance to the apartments"><svg viewBox="0 0 24 24"><path d="M20 9c0 5-8 13-8 13S4 14 4 9A8 8 0 0 1 20 9Z"/><circle cx="12" cy="9" r="2.7"/></svg><b id="distance">156 m</b></span>
+ </div>
+ <span id="trip" hidden></span>
+</button>
+<div id="mobile"><button id="steer" aria-label="Drag to steer"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><circle cx="50" cy="50" r="43"/><path d="M8 42Q50 31 92 42M9 48Q41 48 44 91M91 48Q59 48 56 91"/><circle fill="currentColor" cx="50" cy="52" r="9"/></svg></button><div id="pedals"><button id="brake" aria-label="Brake and reverse"><i></i></button><button id="gas" aria-label="Accelerate"><i></i></button></div></div>
+<div id="curtain" hidden><div id="dialog" role="dialog" aria-modal="true"><div id="eyebrow"></div><h1 id="headline"></h1><p id="detail"></p><div id="buttons"><button id="play">Resume</button><button id="restart">Restart</button></div><button id="mute" aria-pressed="true">Sound on</button><a id="home" href="/">More games</a></div></div>
+<div id="loading">CHENNAI &nbsp; / &nbsp; DAY ZERO</div>
+<script type="module" src="./main.js"></script>
+</body></html>

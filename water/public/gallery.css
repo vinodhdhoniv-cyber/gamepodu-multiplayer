@@ -1,0 +1,24 @@
+.games>.water{background:#102739;--accent:#8de5ff}
+.water .scene:after{background:linear-gradient(180deg,transparent 73%,#102739)}
+.water h2 span{color:var(--accent)}
+.water p{color:#d8ecf7}
+.games h2 span{display:block}
+.games #water-help{white-space:nowrap}
+@media(min-width:761px) and (max-width:1279px){
+  main.games{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .games>.truck{grid-column:auto;flex-direction:column}
+  .truck .scene{width:100%;aspect-ratio:1.81}
+  .truck .scene:after{background:linear-gradient(180deg,transparent 74%,#251831)}
+  .games .truck article{margin-top:-6px;padding-block:0 30px}
+  .games .truck p{margin-bottom:26px}
+  .games h1,.games h2{font-size:clamp(37px,4.3vw,53px)}
+  .games h1 span{display:block}
+}
+@media(min-width:1280px){
+  body{max-width:1760px;padding-inline:min(3.5vw,60px)}
+  main.games{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,1.35vw,23px)}
+  .games .scene{aspect-ratio:1.52}
+  .games h1,.games h2{font-size:clamp(33px,2.68vw,46px)}
+  .games article{padding-inline:clamp(17px,1.35vw,24px)}
+  .games .row>*{font-size:clamp(14px,1.03vw,16px);padding-inline:6px;gap:6px}
+}
