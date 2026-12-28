@@ -4,7 +4,7 @@ const path = require('node:path');
 
 const prefix = '/games/skate-cake-rush';
 const scoresOrigin = 'https://skate-cake-rush-chennai-2027.goldcity256.chatgpt.site';
-const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.webp':'image/webp','.txt':'text/plain; charset=utf-8'};
+const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 const files = new Map();
 for (const sub of ['', 'art/']) {
   for (const entry of fs.readdirSync(path.join(__dirname,'public',sub), {withFileTypes:true})) {
