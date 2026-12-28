@@ -1,13 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>New Year 2027 Cake Rush · GamePodu</title>
 <meta name="description" content="Drive a bakery truck through Chennai in 10 free 3D delivery levels. Get the cakes to the rooftop party before midnight.">
 <meta property="og:title" content="New Year 2027 Cake Rush · GamePodu">
 <meta property="og:description" content="Dodge autos and speed breakers with up to 30 cakes on your truck. Can you make it to the party before midnight?">
 <meta property="og:image" content="https://gamepodu.com/games/new-year-cake-rush/chennai.webp">
-<meta name="theme-color" content="#101739"><link rel="icon" href="data:,">
+<meta name="theme-color" content="#101739">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cake Rush">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="cake.webmanifest">
+<link rel="icon" type="image/png" href="cake-192.png">
+<link rel="apple-touch-icon" href="cake-192.png">
 <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="chennai.webp" as="image">
 <link rel="stylesheet" href="style.css">
@@ -16,6 +23,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol viewBox="0 0 24 24" id="speak"><path d="M4 9H2v6h4l6 5V4L6 9Z" fill="currentColor"/><path d="M15.5 8.2Q19 12 15.5 15.8M18.8 5Q25 12 18.8 19"/></symbol>
 <symbol viewBox="0 0 24 24" id="mute"><path d="M4 9H2v6h4l6 5V4L6 9Z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="contract"><path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/></symbol>
 <symbol viewBox="0 0 24 24" id="expand"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
 <symbol viewBox="0 0 24 24" id="pause"><path stroke-width="5" d="M8 5v14m8 0V5"/></symbol>
 <symbol viewBox="0 0 24 24" id="play"><path fill="currentColor" d="M5 3.8Q5 1 8 3l13 8q1.4 1 0 2L8 21q-3 2-3-1Z" stroke="none"/></symbol>
@@ -70,7 +78,7 @@
  </div>
  <div class="panel time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M12 6v6l4 2"/></svg><span id="timer">1:15</span></div>
  <div class="panel speed"><span id="kph">0</span> km/h</div><div id="hint"></div>
- <div id="touch">
+ <div id="touch" role="group" aria-label="Driving controls">
  <div><button data-key="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="m15 4-9 8 9 8"/></svg></button><button data-key="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="m9 4 9 8-9 8"/></svg></button></div>
  <div><button data-key="brake" aria-label="Brake and reverse"><svg viewBox="0 0 32 32"><rect x="2" y="6" width="28" height="20" rx="4"/><path d="M10 12v8m6-8v8m6-8v8"/></svg></button><button data-key="gas" aria-label="Accelerate"><svg viewBox="0 0 32 32"><rect x="7" y="1" width="18" height="30" rx="5"/><path d="M13 7v18m6-18v18"/></svg></button></div>
  </div>
@@ -82,6 +90,7 @@
 </nav>
 <div id="overlay" hidden><div class="dialog" role="dialog" aria-modal="true"><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div id="content"></div><button id="go" class="primary"></button><button id="secondary"></button><button id="home">Main menu</button></div></div>
 <div id="loading" hidden><svg><use href="#cake"/></svg>Loading Chennai…</div>
+<script src="mobile.js" defer></script>
 <script src="rush.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
