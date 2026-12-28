@@ -6,11 +6,12 @@ import {Drive,step,finish,deadline,clamp,surface} from './drive.js';
 import {truck,pots} from './vehicles.js';
 import {City} from './neighborhood.js';
 import {View} from './camera.js';
+import {driveControls,fitScreen} from './mobile.js';
 const $=id=>document.getElementById(id);
 let touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 if(touch)document.body.classList.add('touch');
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touch){touch=true;document.body.classList.add('touch')}},{passive:true});
-const view=new View($('street')),scene=view.scene,city=new City(scene);
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touch){touch=true;view.fixedFraming=true;document.body.classList.add('touch')}},{passive:true});
+const view=new View($('street'),touch),scene=view.scene,city=new City(scene);
 const rig=truck(scene),load=pots(scene,maxLoad);
 const pool=group(),splash=group(),pc=[],ix=[],colors=[1,1,1];pc.push(0,0,0);
 for(let i=0;i<36;i++){
@@ -42,6 +43,7 @@ function animate(dt){
 const sound=new Engine(),motion=new Motion(rig,load,contact);
 let job=restore(),next=null;
 let drive,keys=new Set(),input={steer:0,gas:false,brake:false},state='ready',acc=0,last=0,flash,hit=0,ending=0;
+const releaseControls=driveControls(input,start,()=>state==='ready'||state==='running');
 // Ignore millimetres of suspension settling at the depot. Reserve zero for reaching the line.
 function metresLeft(x){return x>=finish?0:Math.max(1,Math.round(finish-x))}
 function render(dt=0,snap=false){
@@ -59,6 +61,19 @@ function render(dt=0,snap=false){
  $('hud').classList.toggle('low',drive.time>=deadline-10);
  view.draw(drive,dt,state!=='running',snap,rig.body)
 }
+// After a new or resized WebGL canvas is composited, WebKit can discard
+// the first stationary frame. Present it once more without ticking physics.
+let presentation=0;
+function redraw(){
+ const id=++presentation;
+ render(0,true);
+ if(view.soft||state==='running'){$('loading').hidden=true;return}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(id!==presentation)return;
+  if(state!=='running')render(0,true);
+  $('loading').hidden=true
+ }))
+}
 function reset(){
  sound.stop(true);clear();clearTimeout(flash);next=null;
  drive=new Drive(job);motion.beforeStep(drive.vehicle);city.setTraffic(job.extra);
@@ -68,10 +83,10 @@ function reset(){
  $('trip').hidden=job.runs===1;
  $('trip').textContent='Trip '+job.run+' of '+job.runs;
  state='ready';ending=0;effects.clear();puddles.length=drops.length=0;hit=0;acc=0;last=0;
- $('curtain').hidden=true;$('hud').className='';render(0,true);$('loading').hidden=true
+ $('curtain').hidden=true;$('hud').className='';redraw()
 }
 function clear(){
- keys.clear();input={steer:0,gas:false,brake:false};$('gas').className=$('brake').className='';$('steer').style.transform='';sound.set(0,0)
+ keys.clear();releaseControls();document.body.classList.remove('driving');sound.set(0,0)
 }
 function dialog(type){
  const paused=type==='pause',won=type==='win';
@@ -80,6 +95,7 @@ function dialog(type){
  const more=run<runs,loadName=runs===1?'':' · Trip '+run+' of '+runs;
  if(won){next=advance(job);checkpoint(next)}
  $('curtain').hidden=false;$('restart').hidden=!paused;
+ $('home').hidden=false;$('dialog').scrollTop=0;
  $('eyebrow').textContent='Chennai · Level '+level+loadName;
  $('headline').textContent=({pause:'Day Zero',win:more?'Water delivered':'Level complete',late:'Time ran out',lost:'Too little water',roll:'Truck overturned'})[type];
  let message;
@@ -101,9 +117,9 @@ function dialog(type){
 }
 function resume(){
  if(state==='over'){if(next)job=next;reset();return}
- if(state==='paused'){state=drive.time>0?'running':'ready';last=0;acc=0;$('curtain').hidden=true;if(state==='running')sound.start()}
+ if(state==='paused'){state=drive.time>0?'running':'ready';last=0;acc=0;$('curtain').hidden=true;if(state==='running')start()}
 }
-function start(){if(state==='over'||state==='paused')return;sound.start();if(state==='ready'){last=0;state='running'}}
+function start(){if(state==='over'||state==='paused')return;document.body.classList.add('driving');sound.start();if(state==='ready'){last=0;state='running'}}
 function pause(){if(state==='running'||state==='ready')dialog('pause');else if(state==='paused')resume()}
 $('mute').onclick=()=>{const muted=sound.toggle();$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',String(!muted))};
 $('hud').onclick=pause;$('play').onclick=resume;$('restart').onclick=reset;
@@ -116,25 +132,26 @@ addEventListener('keydown',e=>{
  e.preventDefault();if(e.repeat)return;keys.add(k);if(!k.startsWith('Shift'))start()
 });
 addEventListener('keyup',e=>keys.delete(e.code));
-addEventListener('blur',()=>{if(state==='running')pause();clear()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='running')pause()});
-addEventListener('resize',()=>{view.resize();render(0,true)});
-for(let id of ['steer','gas','brake']){
- const el=$(id);let pointer=null;
- function move(e){
-  if(pointer!==e.pointerId)return;
-  let r=el.getBoundingClientRect();
-  if(id==='steer'){
-   const box=el.parentElement.getBoundingClientRect();
-   input.steer=clamp((e.clientX-box.left-el.offsetWidth*.5)/(el.offsetWidth*.415),-1,1);
-   el.style.transform='rotate('+input.steer*72+'deg)'
-  }else if(id==='gas')input.gas=e.clientY-r.top>r.height*.55?.5:1;
-  else input.brake=true
- }
- el.onpointerdown=e=>{e.preventDefault();if(pointer!==null)return;pointer=e.pointerId;el.setPointerCapture(pointer);start();move(e);el.classList.add('pressed')};
- el.onpointermove=move;
- el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(pointer===e.pointerId){input[id]=0;el.classList.remove('pressed');pointer=null;el.style.transform=''}}
+function suspend(){if(state==='running')pause();else clear()}
+addEventListener('blur',suspend);
+addEventListener('pagehide',suspend);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+let resizeFrame=0;
+function resize(){
+ if(resizeFrame)return;
+ resizeFrame=requestAnimationFrame(()=>{
+  resizeFrame=0;
+  if(view.resize())redraw()
+ })
 }
+addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe($('street'));
+fitScreen(message=>{
+ if(state!=='running'&&state!=='ready')return;
+ dialog('pause');
+ $('headline').textContent='Full screen';$('detail').textContent=message;
+ $('play').textContent='Back to game';$('restart').hidden=$('mute').hidden=$('home').hidden=true
+},resize,releaseControls);
 const key=(a,b)=>keys.has(a)||keys.has(b);
 function frame(now){
  requestAnimationFrame(frame);

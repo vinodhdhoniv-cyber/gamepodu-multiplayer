@@ -10,6 +10,8 @@ const types = new Map([
   ['.css','text/css; charset=utf-8'],
   ['.LICENSE','text/plain; charset=utf-8'],
   ['.webp','image/webp'],
+  ['.png','image/png'],
+  ['.webmanifest','application/manifest+json'],
   ['.mp3','audio/mpeg']
 ]);
 

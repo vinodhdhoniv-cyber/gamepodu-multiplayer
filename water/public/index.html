@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Day Zero">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./day-zero.webmanifest">
+<link rel="apple-touch-icon" href="./water-192.png">
 <title>Last Water Truck to Chennai: Day Zero</title>
 <meta property="og:title" content="Last Water Truck to Chennai: Day Zero">
 <meta property="og:description" content="Drive across Chennai in 65 seconds. How many kodams can you save?">
@@ -10,8 +16,10 @@
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 :root{font:16px system-ui,sans-serif;color:#fff2d3;--pad:clamp(16px,2.55vw,42px);--unit:clamp(32px,3.4vw,64px);--cream:#fff2d3}
-body{margin:0;overflow:hidden;background:#392d22}
-#street,#tint,#loading,#curtain{position:fixed;inset:0;width:100%;height:100%}
+html,body{margin:0;overflow:hidden;overscroll-behavior:none;width:100%;height:100%;background:#392d22;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-touch-callout:none}
+body{position:fixed;top:0;left:0;height:100dvh}
+#street,#tint,#loading,#curtain{position:absolute;inset:0;width:100%;height:100%}
+#street{display:block}
 #tint{background:radial-gradient(ellipse at 52% 48%,transparent 47%,#4d230b32 100%),radial-gradient(ellipse 42% 35% at 0 0,#190e0770,transparent);pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 #hud{position:fixed;left:max(env(safe-area-inset-left),var(--pad));top:max(env(safe-area-inset-top),var(--pad));filter:drop-shadow(0 1px 2px #2e170dc4);display:grid;gap:calc(var(--unit)*.26);width:calc(var(--unit)*4.35);font-size:var(--unit)}
@@ -31,23 +39,39 @@ small{font-size:.68em;font-weight:650;letter-spacing:0}
 #loading,#curtain{display:grid;place-items:center;background:#21180cc2;backdrop-filter:blur(6px);text-align:center;z-index:4}
 #loading{background:#33231d;font-weight:700;letter-spacing:.15em;font-size:.95rem;color:#ffdc90}
 [hidden]{display:none!important}
-#dialog{padding:1rem;max-width:580px;max-height:100dvh;overflow-y:auto;touch-action:pan-y}
+#curtain{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);grid-template-rows:minmax(0,1fr)}
+#dialog{padding:1rem;max-width:min(100%,580px);max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+#dialog,#dialog *{touch-action:pan-y}
 #eyebrow{font-weight:750;color:#ffcf77;letter-spacing:.15em;font-size:.9rem;text-transform:uppercase}
 h1{font-weight:850;letter-spacing:-.045em;font-size:clamp(2rem,6vw,4.4rem);line-height:1;margin:.34em 0}
 #detail{line-height:1.6;font-size:clamp(1rem,2.2vw,1.22rem);text-wrap:balance}
 #buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px}
 #buttons button{min-height:44px;border:1px solid #fff3;border-radius:48px;padding:.84em 1.6em;font-weight:700;background:#40230f91}
 #buttons #play{background:#ffe4a9;color:#42250d}
-#mobile{display:none;position:fixed;bottom:max(env(safe-area-inset-bottom),3.6vh);left:max(env(safe-area-inset-left),4vw);right:max(env(safe-area-inset-right),4vw);align-items:end;justify-content:space-between;pointer-events:none}
+#mobile{display:none;position:absolute;bottom:max(calc(env(safe-area-inset-bottom) + 10px),3.6vh,16px);left:max(calc(env(safe-area-inset-left) + 10px),4vw);right:max(calc(env(safe-area-inset-right) + 10px),4vw);align-items:flex-end;justify-content:space-between;pointer-events:none}
 .touch #mobile{display:flex}
-#mobile button{pointer-events:auto;display:grid;place-items:center;border:2px solid #ffefd1ad;background:#24191266;box-shadow:0 2px 9px #271a1530;backdrop-filter:blur(5px)}
-#steer{width:clamp(98px,23vmin,146px);aspect-ratio:1;border-radius:50%}
-#steer svg{width:89%;opacity:.9}
-#pedals{display:flex;gap:clamp(13px,4vmin,26px);align-items:end}
-#pedals button{width:clamp(58px,13vmin,88px);height:clamp(69px,17vmin,112px);border-radius:18px}
-#pedals button+button{height:clamp(95px,24vmin,152px)}
-#pedals button.pressed{background:#fcce75aa}
-#pedals i{display:block;width:49%;height:61%;background:repeating-linear-gradient(-35deg,#fff1d1a6 0 4px,transparent 4px 10px);border-radius:6px}
+#mobile button,#screenBtn{pointer-events:auto;display:grid;place-items:center;border:2px solid #ffefd1bb;background:#24191294;box-shadow:0 2px 9px #271a1540,inset 0 -4px 0 #180b0b30;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);-webkit-appearance:none;appearance:none}
+#mobile button *,#screenBtn *{pointer-events:none}
+#steer{width:clamp(102px,28vmin,154px);aspect-ratio:1;border-radius:50%}
+#steer svg{width:89%;opacity:.95;transform:rotate(var(--turn,0deg))}
+#mobile .pressed{border-color:#ffedc2;background:#664418ab;color:#fff7e6}
+#pedals{display:flex;gap:clamp(14px,4vmin,26px);align-items:flex-end}
+#pedals button{width:clamp(62px,16vmin,90px);height:clamp(78px,20.5vmin,118px);border-radius:18px;grid-template-rows:1fr auto 1fr;font-size:clamp(11px,3vmin,14px);font-weight:780;letter-spacing:.055em}
+#pedals #gas{height:clamp(108px,28vmin,154px)}
+#pedals #brake.pressed{background:#913e25d9}
+#pedals #gas.pressed{background:#8a5b17d9}
+#pedals button::before,#pedals button::after{content:"";width:58%;height:48%;background:repeating-linear-gradient(-35deg,currentColor 0 3px,transparent 3px 9px);border-radius:4px;opacity:.55}
+#gas.pressed:not(.gentle)::before,#gas.gentle::after{opacity:1;color:#fff}
+#gas.gentle::before,#gas.pressed:not(.gentle)::after{opacity:.24}
+#screenBtn{display:none;position:absolute;top:max(env(safe-area-inset-top),var(--pad));right:max(calc(env(safe-area-inset-right) + 10px),var(--pad));height:46px;min-width:46px;border-radius:24px;border-width:1px;font-size:14px;font-weight:660}
+.touch #screenBtn{display:flex;justify-content:center;align-items:center}
+#screenBtn svg{width:22px;height:22px}
+#screenBtn span{margin:0 14px 0 6px}
+#screenBtn .shrink,#screenBtn[aria-pressed=true] .expand,#screenBtn[aria-pressed=true] span,.driving #screenBtn span{display:none}
+#screenBtn[aria-pressed=true] .shrink{display:block}
+body:not(.driving) #screenBtn[aria-pressed=false] svg{margin-left:13px}
+@media(max-width:330px){#screenBtn span{display:none}body:not(.driving) #screenBtn[aria-pressed=false] svg{margin-left:0}#pedals button{width:55px}#steer{width:95px}}
+@media(max-height:290px){#steer{width:86px}#pedals #gas{height:90px}#pedals button{height:69px}}
 @media(max-height:440px){#detail{line-height:1.3;margin:.45em 0}#buttons{margin-top:8px}h1{font-size:2rem;margin:8px 0}}
 @media(max-width:680px),(max-height:510px){:root{--unit:29px;--pad:18px}}
 #readouts{display:flex;width:100%;justify-content:space-between;align-items:center;font-size:clamp(14px,.408em,24px);line-height:1.22;font-weight:660;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #301603}
@@ -58,7 +82,7 @@ h1{font-weight:850;letter-spacing:-.045em;font-size:clamp(2rem,6vw,4.4rem);line-
 #mute{color:var(--cream);font-size:.96rem;font-weight:580;padding:.54rem .8rem;margin-top:.4rem;text-decoration:underline;text-underline-offset:.24em}
 @media(max-height:398px){#dialog{padding:.24rem}#mute{margin-top:0;padding:.28rem}#eyebrow{font-size:.78rem}}
 @media(max-width:490px),(max-height:440px){
- #buttons button{padding:.68em 1.12em}#buttons{gap:8px}#dialog{padding:.6rem;max-width:94vw}
+ #buttons button{padding:.68em 1.12em}#buttons{gap:8px}#dialog{padding:.6rem;max-width:min(94vw,100%)}
 }
 @media(max-height:440px){#hud{gap:4px;top:max(env(safe-area-inset-top),12px)}}
 #home{display:inline-block;color:var(--cream);font-size:.96rem;font-weight:580;padding:.54rem .8rem;text-underline-offset:.24em}
@@ -79,7 +103,8 @@ h1{font-weight:850;letter-spacing:-.045em;font-size:clamp(2rem,6vw,4.4rem);line-
  </div>
  <span id="trip" hidden></span>
 </button>
-<div id="mobile"><button id="steer" aria-label="Drag to steer"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><circle cx="50" cy="50" r="43"/><path d="M8 42Q50 31 92 42M9 48Q41 48 44 91M91 48Q59 48 56 91"/><circle fill="currentColor" cx="50" cy="52" r="9"/></svg></button><div id="pedals"><button id="brake" aria-label="Brake and reverse"><i></i></button><button id="gas" aria-label="Accelerate"><i></i></button></div></div>
+<button id="screenBtn" type="button" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="expand" d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/><path class="shrink" d="M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20"/></svg><span>Full screen</span></button>
+<div id="mobile"><button id="steer" aria-label="Drag to steer"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><circle cx="50" cy="50" r="43"/><path d="M8 42Q50 31 92 42M9 48Q41 48 44 91M91 48Q59 48 56 91"/><circle fill="currentColor" cx="50" cy="52" r="9"/></svg></button><div id="pedals"><button id="brake" aria-label="Brake and reverse">BRAKE</button><button id="gas" aria-label="Accelerate, press lower for gentle speed">GAS</button></div></div>
 <div id="curtain" hidden><div id="dialog" role="dialog" aria-modal="true"><div id="eyebrow"></div><h1 id="headline"></h1><p id="detail"></p><div id="buttons"><button id="play">Resume</button><button id="restart">Restart</button></div><button id="mute" aria-pressed="true">Sound on</button><a id="home" href="/">More games</a></div></div>
 <div id="loading">CHENNAI &nbsp; / &nbsp; DAY ZERO</div>
 <script type="module" src="./main.js"></script>

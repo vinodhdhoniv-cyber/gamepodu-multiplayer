@@ -1,0 +1,14 @@
+{
+  "name": "Last Water Truck to Chennai: Day Zero",
+  "short_name": "Day Zero",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#33231d",
+  "theme_color": "#322219",
+  "icons": [
+    {"src":"./water-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"./water-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
